@@ -1,7 +1,7 @@
 from django import forms
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 
-from .models import User
+from .models import Company, User
 
 
 class BootstrapFormMixin:
@@ -110,3 +110,35 @@ class DailyLogEditForm(forms.Form):
 
 class ReportFileForm(forms.Form):
     pdf_file = forms.FileField(validators=[validate_pdf])
+
+
+class AssignStudentForm(forms.Form):
+    """An advisor claims a student who has no placement yet (creates the placement)."""
+
+    student_id = forms.IntegerField()
+    company_id = forms.IntegerField(required=False)
+    company_name = forms.CharField(max_length=150, required=False, strip=True)
+    supervisor_name = forms.CharField(max_length=120, required=False, strip=True)
+    required_hours = forms.IntegerField(min_value=1, max_value=2000)
+    start_date = forms.DateField()
+    end_date = forms.DateField()
+
+    def clean_student_id(self):
+        sid = self.cleaned_data["student_id"]
+        available = User.objects.filter(pk=sid, role=User.Role.STUDENT, is_active=True, placement__isnull=True).exists()
+        if not available:
+            raise ValidationError("This student is not available for assignment.")
+        return sid
+
+    def clean(self):
+        cleaned = super().clean()
+        company_id, company_name = cleaned.get("company_id"), cleaned.get("company_name")
+        if company_id:
+            if not Company.objects.filter(pk=company_id).exists():
+                self.add_error("company_id", "Unknown company.")
+        elif not company_name:
+            self.add_error("company_id", "Choose a company or enter a new company name.")
+        start, end = cleaned.get("start_date"), cleaned.get("end_date")
+        if start and end and end < start:
+            self.add_error("end_date", "End date must be on or after the start date.")
+        return cleaned

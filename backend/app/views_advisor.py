@@ -5,6 +5,7 @@ import csv
 import json
 from collections import Counter, defaultdict
 
+from django.db import IntegrityError, transaction
 from django.db.models import Count, Q
 from django.http import FileResponse, Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, render
@@ -13,8 +14,8 @@ from django.views.decorators.http import require_GET, require_POST
 
 from . import audit
 from .decorators import role_required
-from .forms import ReviewForm
-from .models import AuditLog, DailyLog, Placement, ReviewStatus, TimeEntry, User, WeeklyReport
+from .forms import AssignStudentForm, ReviewForm
+from .models import AuditLog, Company, DailyLog, Placement, ReviewStatus, TimeEntry, User, WeeklyReport
 from .risk import RISK_LABELS, compute_risk
 
 advisor_only = role_required(User.Role.ADVISOR)
@@ -245,3 +246,52 @@ def export_hours_csv(request):
         )])
     audit.record(request, AuditLog.Action.CSV_EXPORT, detail=f"trainee hours, risk={risk}, rows={len(rows)}")
     return response
+
+
+# ------------------------------------------------------------------ unassigned students
+@advisor_only
+@require_GET
+def api_unassigned(request):
+    """Active students who have no placement yet, plus the companies to choose from."""
+    students = (
+        User.objects.filter(role=User.Role.STUDENT, is_active=True, placement__isnull=True)
+        .order_by("last_name", "first_name", "username")[:100]
+    )
+    return JsonResponse({
+        "students": [{"id": u.id, "name": _display_name(u), "username": u.username,
+                      "joined": u.date_joined.date().isoformat()} for u in students],
+        "companies": list(Company.objects.order_by("name").values("id", "name")),
+    })
+
+
+@advisor_only
+@require_POST
+def api_assign(request):
+    """Create a placement that links an unassigned student to THIS advisor (any advisor_id in the body is ignored)."""
+    data = _json_body(request)
+    if data is None:
+        return JsonResponse({"error": "Invalid request body."}, status=400)
+    form = AssignStudentForm(data)
+    if not form.is_valid():
+        return JsonResponse({"error": "Please fix the highlighted fields.", "errors": _form_errors(form)}, status=400)
+    cd = form.cleaned_data
+
+    try:
+        with transaction.atomic():
+            student = User.objects.select_for_update().get(pk=cd["student_id"])
+            if cd["company_id"]:
+                company = Company.objects.get(pk=cd["company_id"])
+            else:
+                company = (Company.objects.filter(name__iexact=cd["company_name"]).first()
+                           or Company.objects.get_or_create(name=cd["company_name"])[0])
+            placement = Placement.objects.create(
+                student=student, advisor=request.user, company=company,
+                supervisor_name=cd["supervisor_name"], required_hours=cd["required_hours"],
+                start_date=cd["start_date"], end_date=cd["end_date"],
+            )
+    except IntegrityError:        # someone else assigned this student a moment ago
+        return JsonResponse({"error": "This student was just assigned.",
+                             "errors": {"student_id": ["This student is not available for assignment."]}}, status=400)
+
+    audit.record(request, AuditLog.Action.ASSIGN_STUDENT, detail=f"{student.username} -> {company.name}")
+    return JsonResponse({"placement_id": placement.id, "student": student.username, "company": company.name}, status=201)

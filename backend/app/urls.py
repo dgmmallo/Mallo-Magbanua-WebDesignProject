@@ -33,6 +33,8 @@ urlpatterns = [
     # Advisor JSON API
     path("api/advisor/summary/", views_advisor.api_summary, name="api_advisor_summary"),
     path("api/advisor/trainees/", views_advisor.api_trainees, name="api_advisor_trainees"),
+    path("api/advisor/unassigned/", views_advisor.api_unassigned, name="api_advisor_unassigned"),
+    path("api/advisor/assign/", views_advisor.api_assign, name="api_advisor_assign"),
     path("api/advisor/logs/", views_advisor.api_logs, name="api_advisor_logs"),
     path("api/advisor/logs/<int:pk>/review/", views_advisor.api_review_log, name="api_advisor_review_log"),
     path("api/advisor/reports/", views_advisor.api_reports, name="api_advisor_reports"),

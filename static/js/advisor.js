@@ -80,13 +80,111 @@
 
   async function initDashboard() {
     try {
-      await Promise.all([loadSummary(), loadTrainees()]);
+      await Promise.all([loadSummary(), loadTrainees(), loadUnassigned()]);
     } catch (err) {
       showToast(err.message, "danger");
     }
+    initAssign();
     const refresh = async () => { try { await loadTrainees(); } catch (err) { showToast(err.message, "danger"); } };
     $("filter-risk").addEventListener("change", refresh);
     $("filter-q").addEventListener("input", debounce(refresh));
+  }
+
+  // ---------------------------------------------------------------- assign unassigned students
+  const todayISO = () => new Date().toLocaleDateString("sv-SE");           // YYYY-MM-DD, local time
+  const addDaysISO = (iso, n) => { const d = new Date(`${iso}T00:00:00`); d.setDate(d.getDate() + n); return d.toLocaleDateString("sv-SE"); };
+  let companies = [];
+  let assignModal = null;
+
+  function option(value, label) {
+    const o = document.createElement("option");
+    o.value = value;
+    o.textContent = label;                                                 // textContent => XSS-safe
+    return o;
+  }
+
+  function unassignedRow(s) {
+    const row = el("li", "list-group-item d-flex justify-content-between align-items-center");
+    const left = el("div");
+    left.append(el("div", "fw-semibold", s.name), el("div", "small text-muted", `${s.username} · registered ${s.joined}`));
+    const btn = el("button", "btn btn-sm btn-ojt", "Assign to me");
+    btn.type = "button";
+    btn.addEventListener("click", () => openAssign(s));
+    row.append(left, btn);
+    return row;
+  }
+
+  async function loadUnassigned() {
+    const data = await apiFetch("/api/advisor/unassigned/");
+    companies = data.companies;
+    $("unassigned-count").textContent = data.students.length;
+    $("unassigned-list").replaceChildren(
+      ...(data.students.length ? data.students.map(unassignedRow) : [el("li", "list-group-item text-muted", "No unassigned students.")]),
+    );
+  }
+
+  function openAssign(student) {
+    const form = $("assign-form");
+    form.reset();
+    clearFieldErrors(form);
+    form.student_id.value = student.id;
+    $("assign-student-name").textContent = `${student.name} (${student.username})`;
+    form.company_id.replaceChildren(option("", "Choose a company…"), ...companies.map((c) => option(c.id, c.name)), option("NEW", "+ Add a new company…"));
+    $("new-company-group").classList.add("d-none");
+    form.required_hours.value = 300;
+    form.start_date.value = todayISO();
+    form.end_date.value = addDaysISO(todayISO(), 84);                      // about 12 weeks
+    assignModal.show();
+  }
+
+  function initAssign() {
+    const form = $("assign-form");
+    if (!form) return;
+    assignModal = new bootstrap.Modal($("assign-modal"));
+    form.company_id.addEventListener("change", () => {
+      $("new-company-group").classList.toggle("d-none", form.company_id.value !== "NEW");
+    });
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      clearFieldErrors(form);
+      const choice = form.company_id.value;
+      const errors = {};                                                    // layer 1: browser
+      if (!choice) errors.company_id = ["Choose a company."];
+      if (choice === "NEW" && !form.company_name.value.trim()) errors.company_name = ["Enter the company name."];
+      const hours = Number(form.required_hours.value);
+      if (!Number.isInteger(hours) || hours < 1 || hours > 2000) errors.required_hours = ["Enter 1 to 2000 hours."];
+      if (!form.start_date.value) errors.start_date = ["Choose a start date."];
+      if (!form.end_date.value) errors.end_date = ["Choose an end date."];
+      else if (form.start_date.value && form.end_date.value < form.start_date.value) errors.end_date = ["End date must be on or after the start date."];
+      if (Object.keys(errors).length) { showFieldErrors(form, errors); return; }
+
+      const btn = form.querySelector("button[type=submit]");
+      btn.disabled = true;
+      try {
+        await apiFetch("/api/advisor/assign/", {
+          method: "POST",
+          body: {
+            student_id: Number(form.student_id.value),
+            company_id: choice === "NEW" ? null : Number(choice),
+            company_name: choice === "NEW" ? form.company_name.value.trim() : "",
+            supervisor_name: form.supervisor_name.value.trim(),
+            required_hours: hours,
+            start_date: form.start_date.value,
+            end_date: form.end_date.value,
+          },
+        });
+        assignModal.hide();
+        showToast("Student assigned to you.", "success");
+        await Promise.all([loadUnassigned(), loadTrainees(), loadSummary()]);
+      } catch (err) {                                                       // layer 2: server
+        if (err.errors) showFieldErrors(form, err.errors);
+        showToast(err.message, "danger");
+        if (err.errors && err.errors.student_id) { assignModal.hide(); loadUnassigned().catch(() => {}); }
+      } finally {
+        btn.disabled = false;
+      }
+    });
   }
 
   // ---------------------------------------------------------------- reviews

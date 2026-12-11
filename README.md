@@ -7,7 +7,7 @@ submissions, and monitor each trainee's progress and risk status.
 ## Features
 **Student trainee:** time clock with live timer · progress bar (hours rendered vs required) · 14-day hours chart ·
 daily logs · weekly PDF reports · edit & resubmit anything sent back for revision.
-**Faculty advisor:** dashboard with stats and status chart · trainee table with live filter/search · review queues for
+**Faculty advisor:** claim newly registered students from an *Unassigned students* list · dashboard with stats and status chart · trainee table with live filter/search · review queues for
 logs and reports (approve / request revision with comment) · secure PDF download.
 **Extra credit:** CSV exports (advisor trainee hours, student own hours) · login rate limiting (HTTP 429 lockout) with a
 read-only audit log of logins, reviews, downloads and exports.
@@ -21,6 +21,7 @@ validated uploads, brute-force protection, audit trail, `.env` secrets. See [`do
 | [`docs/API.md`](docs/API.md) | All routes and JSON endpoints |
 | [`docs/SECURITY_CHECKLIST.md`](docs/SECURITY_CHECKLIST.md) | Controls, live demos, tests, known limitations |
 | [`docs/DEFENSE_PREP.md`](docs/DEFENSE_PREP.md) | Rubric map, demo script, Q&A, screenshot list |
+| [`docs/DEPLOY_RAILWAY.md`](docs/DEPLOY_RAILWAY.md) | Step-by-step deployment on Railway (variables, volume, seed data, troubleshooting) |
 
 ## Setup (Windows + XAMPP MySQL)
 Run these in the project root (`ojt-manager/`) unless noted.

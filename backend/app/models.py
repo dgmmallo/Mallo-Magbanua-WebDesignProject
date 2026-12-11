@@ -244,6 +244,7 @@ class AuditLog(models.Model):
         REVIEW_REPORT = "REVIEW_REPORT", "Weekly report reviewed"
         REPORT_DOWNLOAD = "REPORT_DOWNLOAD", "Report PDF downloaded"
         CSV_EXPORT = "CSV_EXPORT", "CSV exported"
+        ASSIGN_STUDENT = "ASSIGN_STUDENT", "Student assigned to advisor"
 
     created_at = models.DateTimeField(default=timezone.now, db_index=True)
     actor = models.ForeignKey("app.User", null=True, blank=True, on_delete=models.SET_NULL, related_name="audit_entries")

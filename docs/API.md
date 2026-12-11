@@ -41,6 +41,8 @@ All JSON endpoints require a logged-in session. Unsafe methods (POST/PUT) requir
 | GET | `/advisor/reports/<id>/download/` | Download a report PDF | attachment; `404` if not yours |
 | GET | `/api/advisor/summary/` | Trainee count, pending counts, risk breakdown | feeds doughnut chart |
 | GET | `/api/advisor/trainees/?risk=&q=` | Trainee table | `risk` = ALL, ON_TRACK, BEHIND, AT_RISK, COMPLETED, INACTIVE; `q` = name/username/company |
+| GET | `/api/advisor/unassigned/` | Active students with no placement + list of companies | |
+| POST | `/api/advisor/assign/` | Claim a student: `{student_id, company_id or company_name, supervisor_name, required_hours, start_date, end_date}` | creates the placement for the logged-in advisor (any advisor id in the body is ignored); `400` if the student is already assigned |
 | GET | `/api/advisor/logs/?status=` | Log review queue | `status` = SUBMITTED (default), APPROVED, REVISION, ALL |
 | POST | `/api/advisor/logs/<id>/review/` | Review `{decision, comment}` | decision = APPROVED / REVISION; comment required for REVISION; only SUBMITTED items |
 | GET | `/api/advisor/reports/?status=` | Report review queue | same filter as logs |

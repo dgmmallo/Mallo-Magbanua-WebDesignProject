@@ -1,6 +1,7 @@
-
-Django>=4.2,<5.3
+Django>=5.2,<5.3
 python-dotenv>=1.0
-PyMySQL>=1.1
-gunicorn
-whitenoise
+PyMySQL>=1.1       # pure-Python MySQL driver (works with XAMPP, no compiler needed)
+cryptography>=42   # PyMySQL needs this to log in to MySQL 8+/9 (caching_sha2_password), e.g. on Railway
+gunicorn>=22       # production web server (Railway)
+whitenoise>=6.6    # serves CSS/JS in production without a separate web server
+# psycopg[binary]>=3.1   # uncomment if you choose PostgreSQL instead

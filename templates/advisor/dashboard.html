@@ -47,6 +47,63 @@
     <canvas id="risk-chart" aria-label="Doughnut chart of trainees by risk status" role="img"></canvas>
   </div></div></div>
 </div>
+
+<div class="card mt-3"><div class="card-body">
+  <h2 class="h6 text-muted">Unassigned students <span id="unassigned-count" class="badge text-bg-secondary">0</span></h2>
+  <p class="small text-muted mb-2">Students who registered but have no OJT placement yet. Claim a student to become their advisor.</p>
+  <ul id="unassigned-list" class="list-group"><li class="list-group-item text-muted">Loading…</li></ul>
+</div></div>
+
+<div class="modal fade" id="assign-modal" tabindex="-1" aria-labelledby="assign-title" aria-hidden="true">
+  <div class="modal-dialog"><div class="modal-content">
+    <form id="assign-form" novalidate>
+      <div class="modal-header">
+        <h2 class="modal-title h5" id="assign-title">Assign student</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" name="student_id">
+        <p id="assign-student-name" class="fw-semibold"></p>
+        <div class="mb-3">
+          <label class="form-label" for="assign-company">Company</label>
+          <select class="form-select" id="assign-company" name="company_id"></select>
+          <div class="invalid-feedback"></div>
+        </div>
+        <div class="mb-3 d-none" id="new-company-group">
+          <label class="form-label" for="assign-company-name">New company name</label>
+          <input class="form-control" id="assign-company-name" name="company_name" maxlength="150">
+          <div class="invalid-feedback"></div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label" for="assign-supervisor">Company supervisor (optional)</label>
+          <input class="form-control" id="assign-supervisor" name="supervisor_name" maxlength="120">
+          <div class="invalid-feedback"></div>
+        </div>
+        <div class="row g-2">
+          <div class="col-12 col-md-4 mb-3">
+            <label class="form-label" for="assign-hours">Required hours</label>
+            <input class="form-control" type="number" id="assign-hours" name="required_hours" min="1" max="2000" value="300">
+            <div class="invalid-feedback"></div>
+          </div>
+          <div class="col-6 col-md-4 mb-3">
+            <label class="form-label" for="assign-start">Start date</label>
+            <input class="form-control" type="date" id="assign-start" name="start_date">
+            <div class="invalid-feedback"></div>
+          </div>
+          <div class="col-6 col-md-4 mb-3">
+            <label class="form-label" for="assign-end">End date</label>
+            <input class="form-control" type="date" id="assign-end" name="end_date">
+            <div class="invalid-feedback"></div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-ojt">Assign to me</button>
+      </div>
+    </form>
+  </div></div>
+</div>
 {% endblock %}
 {% block scripts %}
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
